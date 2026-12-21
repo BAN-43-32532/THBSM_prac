@@ -53,8 +53,26 @@ task StageInitialize()
 	else if( GetPlayMode() == GAME_PRACTICE )
 	{
 		//　ステージプラクティスの時
-		SetPlayerLife(GetPracLife());
-		SetPlayerSpell(GetPracSpell());
+		SetAreaCommonData(CAREA_TITLE, "RAWDEL", false);
+		SetAreaCommonData(CAREA_TITLE, "DIV_LOAD_PRE", false);
+		SetAreaCommonData(CAREA_STAGE, "STG6_FASTBG", false);
+		if (IsReplay())
+		{
+			SetPlayerLife(GetAreaCommonData(CAREA_REPLAY, "PracLife", 8));
+			SetPlayerSpell(GetAreaCommonData(CAREA_REPLAY, "PracBomb", 2));
+		}
+		else
+		{
+			let startLife = GetPracLife();
+			let startBomb = GetPracSpell();
+			SetAreaCommonData(CAREA_REPLAY, "PracLife", startLife);
+			SetAreaCommonData(CAREA_REPLAY, "PracBomb", startBomb);
+			SetReplayChapter(GetAreaCommonData(CAREA_SAVE, "CHAPTER_SKIP", 1));
+			SetAreaCommonData(CAREA_REPLAY, "StartFull", GetAreaCommonData(CAREA_SAVE, "PRAC_FULL", 0));
+			SetAreaCommonData(CAREA_REPLAY, "StartPhase", GetAreaCommonData(CAREA_SAVE, "PRAC_PHASE", 1));
+			SetPlayerLife(startLife);
+			SetPlayerSpell(startBomb);
+		}
 	}
 	else if( GetPlayMode() == GAME_SPELL )
 	{

@@ -136,7 +136,7 @@ task TMain
 	CheckScene();
 
 	// practice tool: V = instant defeat in practice (for quick replay save)
-	TPracQuickKey();
+	if (GetPlayMode() == GAME_PRACTICE) { TPracQuickKey(); }
 }
 
 //コンティニューチェック
@@ -144,7 +144,7 @@ function CheckContinue()
 {
 	if (GetPlayerLife() < 0)
 	{
-		if (!IsReplay()) { SaveCommonDataAreaToReplayFile(CAREA_REPLAY); }	// practice tool: keep jump data in death-path replays
+		if (!IsReplay() && GetPlayMode() == GAME_PRACTICE) { SaveCommonDataAreaToReplayFile(CAREA_REPLAY); }	// practice tool: keep jump data in death-path replays
 		CloseStgScene();
 	}
 }

@@ -50,7 +50,7 @@ task Task_Main()
 	//次のシーンへ
 	FinishTalk(true);
 	Boss_Finalize(objEnemy, false, false);
-	//Obj_Delete(objScene);	// 会話シーン強制終了
+	if (GetStartChapter(6) <= 1) { Obj_Delete(objScene); }	// 会話シーン強制終了
 }
 
 // 会話処理

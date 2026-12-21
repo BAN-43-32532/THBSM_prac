@@ -89,7 +89,7 @@ task BackGroundLite
 	while(!flagEnd && alpha > 0)
 	{
 		alpha -= 1;
-		if (GetAreaCommonData(CAREA_TITLE, "STG6_FASTBG", false)) { alpha = 0; }
+		if (GetAreaCommonData(CAREA_STAGE, "STG6_FASTBG", false)) { alpha = 0; }
 		ObjRender_SetAlpha(obj,alpha);
 		yield;
 	}
@@ -124,7 +124,7 @@ task SetWorld06a()
 
 task TChangePram1()
 {
-	if (GetAreaCommonData(CAREA_TITLE, "STG6_FASTBG", false))
+	if (GetAreaCommonData(CAREA_STAGE, "STG6_FASTBG", false))
 	{
 		// practice tool: fast-forward transition
 		Z_SPEED = 5;
@@ -142,7 +142,7 @@ task TChangePram1()
 
 task TChangePram2()
 {
-	if (GetAreaCommonData(CAREA_TITLE, "STG6_FASTBG", false))
+	if (GetAreaCommonData(CAREA_STAGE, "STG6_FASTBG", false))
 	{
 		// practice tool: fast-forward transition (skip magic circle and camera anim)
 		SetFogParam(-384, -128, 0, 0, 0);

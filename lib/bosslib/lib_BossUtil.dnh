@@ -181,7 +181,7 @@ task Boss_Finalize(tmp_objBoss, isExplode, flgPreparation)
 				//	wait(60);
 				} else {
 					// practice tool: suppress explode effect while divload transition scene is alive
-					if(!GetRawdel()){
+					if(GetPlayMode() != GAME_PRACTICE || !GetRawdel()){
 						BossFinalExplode(tmp_objBoss, bossBigExplode);
 					}
 				}

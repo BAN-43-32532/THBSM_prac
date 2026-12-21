@@ -57,6 +57,13 @@ function SetDivLoadEnabledPre(stage){
         stage = stage - 1;
         ans = (GetDivLoad() && GetScriptState(stage) > d && d < chapter_max[stage] && d >= chapter_boss[stage]);
     }
+    if(GetPlayMode() == GAME_PRACTICE){
+        if(IsReplay()){
+            ans = GetAreaCommonData(CAREA_REPLAY, "PracDivLoad", ans);
+        }else{
+            SetAreaCommonData(CAREA_REPLAY, "PracDivLoad", ans);
+        }
+    }
     SetAreaCommonData(CAREA_TITLE, "DIV_LOAD_PRE", ans);
 }
 

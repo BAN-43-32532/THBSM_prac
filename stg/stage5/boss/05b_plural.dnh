@@ -6,11 +6,11 @@
 
 
 #include"./../../../lib/lib_Boss.dnh"
-#include"./../../../lib/lib_ChapterSkip.dnh"
 
 let objBossScene;
 let objTalkScene02;
 let dir = GetCurrentScriptDirectory();
+
 let dest = GetStartChapter(5);
 SetDivLoadEnabledPre(5);
 let divload = GetDivLoadEnabled(5) && !GetPracFull();	// practice tool: no divload on FULL (keeps talk before ns1)
@@ -18,7 +18,7 @@ let boss_div1;
 
 @Initialize
 {
-	TPlural();
+	if (dest > 1) { Prac_TPlural(); } else { TPlural(); }
 }
 
 @Event
@@ -27,7 +27,7 @@ let boss_div1;
 	//　ボス登場イベント
 	case( ev_ResistBoss )
 	{
-		ResistSceneScript();
+		if (dest > 1) { Prac_ResistSceneScript(); } else { ResistSceneScript(); }
 	}
 }
 
@@ -41,7 +41,100 @@ task TPlural
 {
 	// ボスシーンを作成します。
 	objBossScene = ObjEnemyBossScene_Create();
-	
+
+	// ボスシーンの初期設定
+	BossScene_SetInit(objBossScene,
+		BOSS_ID_NEZU,	// ボスID
+		[CenX, -128],		// 初期座標
+	);
+
+	// 会話
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Talk01a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Talk01b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Talk01c.dnh"); }
+
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Attack01.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Spell01.dnh");
+	// 自機別スペカ
+	ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "05b_Spell02_pre.dnh");
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "05b_Spell02a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "05b_Spell02b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "05b_Spell02c.dnh"); }
+	ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "05b_Spell02_post.dnh");
+
+	ObjEnemyBossScene_Add(objBossScene, 2, dir ~ "05b_Attack02.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 2, dir ~ "05b_Spell03.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 3, dir ~ "05b_Attack03.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 3, dir ~ "05b_Spell04.dnh");
+	ObjEnemyBossScene_LoadInThread(objBossScene);
+}
+
+// ボスシーンの起動
+task ResistSceneScript
+{
+//	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
+
+	// ここでボスシーンを作成。（会話２）
+	objTalkScene02 = ObjEnemyBossScene_Create();
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "05b_Talk02a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "05b_Talk02b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "05b_Talk02c.dnh"); }
+	ObjEnemyBossScene_LoadInThread(objTalkScene02);
+
+	// 魔法陣リセット
+	BossEffect_ResetMagicCircle();
+
+	// ボスシーン開始
+	ObjEnemyBossScene_Regist(objBossScene);
+
+	//敵ボスシーンが終了するまで待機
+	while(!Obj_IsDeleted(objBossScene))
+	{
+		yield;
+	}
+	wait(30);
+
+	// ラスワチェック
+	if (GetLastWordBorder() >= 1)
+	{
+		// ボスシーンを作成します。
+		let objLastWord = ObjEnemyBossScene_Create();
+		ObjEnemyBossScene_Add(objLastWord, 0, dir ~ "05b_SpellLW.dnh");
+		ObjEnemyBossScene_LoadInThread(objLastWord);
+		wait(150);
+		ObjEnemyBossScene_Regist(objLastWord);
+
+		// ラスワが終了するまで待機
+		while(!Obj_IsDeleted(objLastWord))
+		{
+			yield;
+		}
+	}
+
+	// 会話シーン２開始
+	ObjEnemyBossScene_Regist(objTalkScene02);
+	// 会話シーン２が終了するまで待機
+	while(!Obj_IsDeleted(objTalkScene02))
+	{
+		yield;
+	}
+
+	// 連続再生終了通知
+	FinalizePlural();
+
+	//スクリプト終了
+	CloseScript(GetOwnScriptID());
+}
+
+
+task Prac_TPlural
+{
+	// ボスシーンを作成します。
+	objBossScene = ObjEnemyBossScene_Create();
+
 	// ボスシーンの初期設定
 	BossScene_SetInit(objBossScene,
 		BOSS_ID_NEZU,	// ボスID
@@ -56,7 +149,7 @@ task TPlural
 	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Talk01b.dnh"); }
 	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "05b_Talk01c.dnh"); }
 	}
-	
+
 	// practice tool: boss attack units (spell2 is player-dependent)
 	let s2;
 	alternative(GetPlayerType())
@@ -85,10 +178,10 @@ task TPlural
 }
 
 // ボスシーンの起動
-task ResistSceneScript
+task Prac_ResistSceneScript
 {
 //	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
-	
+
 	// ここでボスシーンを作成。（会話２）
 	objTalkScene02 = ObjEnemyBossScene_Create();
 	alternative(GetPlayerType())
@@ -111,7 +204,7 @@ task ResistSceneScript
 
 	// 魔法陣リセット
 	BossEffect_ResetMagicCircle();
-	
+
 	// ボスシーン開始
 	ObjEnemyBossScene_Regist(objBossScene);
 
@@ -121,7 +214,7 @@ task ResistSceneScript
 		yield;
 	}
 	wait(30);
-	
+
 	// ラスワチェック
 	if (GetLastWordBorder() >= 1 || GetStartChapter(5) > 1)
 	{
@@ -138,7 +231,7 @@ task ResistSceneScript
 			yield;
 		}
 	}
-	
+
 	// 会話シーン２開始
 	ObjEnemyBossScene_Regist(objTalkScene02);
 	// 会話シーン２が終了するまで待機

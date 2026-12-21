@@ -1,8 +1,8 @@
 //ステージ道中関連の処理
 #include "./lib_Chapter.dnh"
+#include "./lib_ChapterSkip.dnh"
 #include "./lib_StageTitle.dnh"
 #include "./loadlib/file_LoadStgImg.dnh"
-#include "./lib_ChapterSkip.dnh"
 
 // 背景画像
 let STAGE_ID = -1;

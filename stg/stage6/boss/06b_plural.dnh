@@ -6,11 +6,13 @@
 
 
 #include"./../../../lib/lib_Boss.dnh"
-#include"./../../../lib/lib_ChapterSkip.dnh"
 
+let objTalkScene;
 let objBossScene;
 let objBossScene02;
+let objTalkScene02;
 let dir = GetCurrentScriptDirectory();
+
 let dest = GetStartChapter(6);
 SetDivLoadEnabledPre(6);
 let divload = GetDivLoadEnabled(6) && !GetPracFull();	// practice tool: no divload on FULL (keeps talk before ns1)
@@ -19,7 +21,7 @@ let boss_div1;
 
 @Initialize
 {
-	TPlural();
+	if (dest > 1) { Prac_TPlural(); } else { TPlural(); }
 }
 
 @Event
@@ -32,7 +34,7 @@ let boss_div1;
 	}
 	case( ev_ResistBoss2 )
 	{
-		ResistSceneScript();
+		if (dest > 1) { Prac_ResistSceneScript(); } else { ResistSceneScript(); }
 	}
 }
 
@@ -44,13 +46,122 @@ let boss_div1;
 // 裏でボスシーンをロード
 task TPlural
 {
+	// ボスシーンを作成します。（会話用）
+	objTalkScene = ObjEnemyBossScene_Create();
+
+	// ボスシーンの初期設定
+	BossScene_SetInit(objTalkScene,
+		BOSS_ID_MISHANDRA,	// ボスID
+		[CenX, -128],		// 初期座標
+	);
+
+	// 会話
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objTalkScene, 0, dir ~ "06b_Talk01a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objTalkScene, 0, dir ~ "06b_Talk01b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objTalkScene, 0, dir ~ "06b_Talk01c.dnh"); }
+	ObjEnemyBossScene_Add(objTalkScene, 1, dir ~ "06b_Dummy.dnh");
+	ObjEnemyBossScene_Add(objTalkScene, 2, dir ~ "06b_Dummy.dnh");
+	ObjEnemyBossScene_Add(objTalkScene, 3, dir ~ "06b_Dummy.dnh");
+	ObjEnemyBossScene_Add(objTalkScene, 4, dir ~ "06b_Dummy.dnh");
+	ObjEnemyBossScene_Add(objTalkScene, 5, dir ~ "06b_Dummy.dnh");
+	ObjEnemyBossScene_Add(objTalkScene, 6, dir ~ "06b_Dummy.dnh");
+
+	ObjEnemyBossScene_LoadInThread(objTalkScene);
+
+
+
+	// ボスシーンを作成します。
+	objBossScene = ObjEnemyBossScene_Create();
+
+	// ボスシーンの初期設定
+	BossScene_SetInit(objBossScene,
+		BOSS_ID_MISHANDRA,	// ボスID
+		[CenX, -128],		// 初期座標
+	);
+	BossScene_SetNameVisible(objBossScene, true);	//ボスネーム表示状態
+
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "06b_Attack01.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "06b_Spell01.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "06b_Attack02.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "06b_Spell02.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 2, dir ~ "06b_Attack03.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 2, dir ~ "06b_Spell03.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 3, dir ~ "06b_Attack04.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 3, dir ~ "06b_Spell04.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 4, dir ~ "06b_Attack05.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 5, dir ~ "06b_Spell05.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 6, dir ~ "06b_Spell06.dnh");
+
+	ObjEnemyBossScene_LoadInThread(objBossScene);
+}
+
+// ボスシーンの起動
+task ResistSceneScript
+{
+//	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
+
+	// 魔法陣リセット
+	BossEffect_ResetMagicCircle();
+
+	// 会話シーン開始
+	ObjEnemyBossScene_Regist(objTalkScene);
+
+	//会話シーンが終了するまで待機
+	while(!Obj_IsDeleted(objTalkScene))
+	{
+		yield;
+	}
+
+	// ここでボスシーンを作成。（ラスペ）
+	objBossScene02 = ObjEnemyBossScene_Create();
+	ObjEnemyBossScene_Add(objBossScene02, 0, dir ~ "06b_Spell07_Enter.dnh");
+	ObjEnemyBossScene_Add(objBossScene02, 0, dir ~ "06b_Spell07.dnh");
+	ObjEnemyBossScene_LoadInThread(objBossScene02);
+
+	// ボスシーン開始
+	ObjEnemyBossScene_Regist(objBossScene);
+
+	//敵ボスシーンが終了するまで待機
+	while(!Obj_IsDeleted(objBossScene))
+	{
+		yield;
+	}
+
+	wait(240);
+
+	if (GetLastWordBorder() >= 1)
+	{
+		// ボスシーン２開始
+		ObjEnemyBossScene_Regist(objBossScene02);
+		// ボスシーン２が終了するまで待機
+		while(!Obj_IsDeleted(objBossScene02))
+		{
+			yield;
+		}
+	}
+	else
+	{
+		SetAreaCommonData(CAREA_SYSTEM, "FlgBadEnding", true);
+	}
+
+	// 連続再生終了通知
+	FinalizePlural();
+
+	//スクリプト終了
+	CloseScript(GetOwnScriptID());
+}
+
+
+task Prac_TPlural
+{
 	// practice tool: separate 7-step dummy talk scene removed (deadlocked on chapter skip); talk merged into main scene step 0 below
 
 
 
 	// ボスシーンを作成します。
 	objBossScene = ObjEnemyBossScene_Create();
-	
+
 	// ボスシーンの初期設定
 	BossScene_SetInit(objBossScene,
 		BOSS_ID_MISHANDRA,	// ボスID
@@ -88,7 +199,7 @@ task TPlural
 		ObjEnemyBossScene_LoadInThread(objBossScene);
 	}
 
-	// practice tool: LastWord scene (creation moved here from ResistSceneScript)
+	// practice tool: LastWord scene (creation moved here from Prac_ResistSceneScript)
 	objBossScene02 = ObjEnemyBossScene_Create();
 	ObjEnemyBossScene_Add(objBossScene02, 0, dir ~ "06b_Spell07_Enter.dnh");
 	ObjEnemyBossScene_Add(objBossScene02, 0, dir ~ "06b_Spell07.dnh");
@@ -96,13 +207,13 @@ task TPlural
 }
 
 // ボスシーンの起動
-task ResistSceneScript
+task Prac_ResistSceneScript
 {
 //	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
-	
+
 	// 魔法陣リセット
 	BossEffect_ResetMagicCircle();
-	
+
 	if (dest < 18)
 	{
 		if(divload)
@@ -126,10 +237,10 @@ task ResistSceneScript
 	{
 		yield;
 	}
-	
+
 	wait(240);
 	}
-	
+
 	if (GetLastWordBorder() >= 1 || GetStartChapter(6) > 1)
 	{
 		// ボスシーン２開始

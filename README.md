@@ -1,3 +1,5 @@
+（由BAN_43_32532修复了打出来的replay和原版不兼容的问题）
+
 # 东方魔宝城(练习器 THBSM(v1.0) prac tool 
 集成在《东方魔宝城》游戏本体的练习器/A practice tool integrated into the game Book of Star Mythology.
 包含：

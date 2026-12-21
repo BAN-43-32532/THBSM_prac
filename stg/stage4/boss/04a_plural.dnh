@@ -6,16 +6,16 @@
 
 
 #include"./../../../lib/lib_Boss.dnh"
-#include"./../../../lib/lib_ChapterSkip.dnh"
 
 let objBossScene;
 let objTalkScene02;
 let dir = GetCurrentScriptDirectory();
+
 let dest = GetStartChapter(4);
 
 @Initialize
 {
-	TPlural();
+	if (dest > 1) { Prac_TPlural(); } else { TPlural(); }
 }
 
 @Event
@@ -24,7 +24,7 @@ let dest = GetStartChapter(4);
 	//　ボス登場イベント
 	case( ev_ResistBoss )
 	{
-		ResistSceneScript();
+		if (dest > 1) { Prac_ResistSceneScript(); } else { ResistSceneScript(); }
 	}
 }
 
@@ -38,7 +38,76 @@ task TPlural
 {
 	// ボスシーンを作成します。
 	objBossScene = ObjEnemyBossScene_Create();
-	
+
+	// ボスシーンの初期設定
+	BossScene_SetInit(objBossScene,
+		BOSS_ID_MOKOU,	// ボスID
+		[CenX-64, -128],		// 初期座標
+	);
+	// 逃走フラグON
+	Obj_SetValue(objBossScene, "RUN_AWAY", true);
+
+	// 会話
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "04a_Talk01a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "04a_Talk01b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "04a_Talk01c.dnh"); }
+
+	// ボスの攻撃
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "04a_Attack01.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 0, dir ~ "04a_Motion01.dnh");
+	ObjEnemyBossScene_Add(objBossScene, 1, dir ~ "04a_Spell01.dnh");
+	ObjEnemyBossScene_LoadInThread(objBossScene);
+}
+
+// ボスシーンの起動
+task ResistSceneScript
+{
+//	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
+
+	// ここでボスシーンを作成。（会話２）
+	objTalkScene02 = ObjEnemyBossScene_Create();
+
+	ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Motion02.dnh");
+	alternative(GetPlayerType())
+	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Talk02a.dnh"); }
+	case(PLAYER_MARISA_A) { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Talk02b.dnh"); }
+	case(PLAYER_SANAE_A)  { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Talk02c.dnh"); }
+	ObjEnemyBossScene_LoadInThread(objTalkScene02);
+
+	// 魔法陣リセット
+	BossEffect_ResetMagicCircle();
+
+	// ボスシーン開始
+	ObjEnemyBossScene_Regist(objBossScene);
+
+	//敵ボスシーンが終了するまで待機
+	while(!Obj_IsDeleted(objBossScene))
+	{
+		yield;
+	}
+
+	// 会話シーン２開始
+	ObjEnemyBossScene_Regist(objTalkScene02);
+	// 会話シーン２が終了するまで待機
+	while(!Obj_IsDeleted(objTalkScene02))
+	{
+		yield;
+	}
+
+	// 連続再生終了通知
+	FinalizePlural();
+
+	//スクリプト終了
+	CloseScript(GetOwnScriptID());
+}
+
+
+task Prac_TPlural
+{
+	// ボスシーンを作成します。
+	objBossScene = ObjEnemyBossScene_Create();
+
 	// ボスシーンの初期設定
 	BossScene_SetInit(objBossScene,
 		BOSS_ID_MOKOU,	// ボスID
@@ -65,13 +134,13 @@ task TPlural
 }
 
 // ボスシーンの起動
-task ResistSceneScript
+task Prac_ResistSceneScript
 {
 //	if (!IsReplay()) { CDM_SetCharacterDataFlag(BOSS_ID_SETUJO); }	// 解説フラグON
-	
+
 	// ここでボスシーンを作成。（会話２）
 	objTalkScene02 = ObjEnemyBossScene_Create();
-	
+
 	ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Motion02.dnh");
 	alternative(GetPlayerType())
 	case(PLAYER_REIMU_A)  { ObjEnemyBossScene_Add(objTalkScene02, 0, dir ~ "04a_Talk02a.dnh"); }
@@ -81,7 +150,7 @@ task ResistSceneScript
 
 	// 魔法陣リセット
 	BossEffect_ResetMagicCircle();
-	
+
 	// ボスシーン開始
 	ObjEnemyBossScene_Regist(objBossScene);
 
@@ -90,7 +159,7 @@ task ResistSceneScript
 	{
 		yield;
 	}
-	
+
 	// 会話シーン２開始
 	ObjEnemyBossScene_Regist(objTalkScene02);
 	// 会話シーン２が終了するまで待機

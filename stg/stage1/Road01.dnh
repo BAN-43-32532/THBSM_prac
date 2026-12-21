@@ -16,7 +16,7 @@
 	NEXT_STAGE_ID = 2;	//次のステージIDを記録
 	SetLastWordBorder(777);	//ラスワ条件
 	StageInit();
-	TStage();
+	if (GetStartChapter(1) > 1) { Prac_TStage(); } else { TStage(); }
 }
 
 @Event()
@@ -37,68 +37,35 @@ task TStage
 {
 	// 保険
 	yield;
-	
+
 	let dir = GetCurrentScriptDirectory();
 	let pathBG	= dir ~ "BackgroundWorld01.dnh";	//背景
 	let pathMBoss	= dir ~ "boss/01a_plural.dnh";	//中ボス
 	let pathBoss	= dir ~ "boss/01b_plural.dnh";	//ボス
-	
+
 	//　中ボスロード
-	// practice tool: chapter skip
-	let dest = GetStartChapter(1);
-	if(dest <= 3)
-	{
-		StartScriptInThread(pathMBoss);
-	}
-	else
-	{
-		StartScriptInThread(pathBoss);
-	}
-	
+	StartScriptInThread(pathMBoss);
+
 	//  背景配置
 	SetStageBackGround(pathBG);
 
 	wait(90);
-	if(dest <= 5)
-	{
-		PlayMusicWithName(2, 120, 30);
-	}
-	else
-	{
-		PlayMusicWithName(3, 30, 30);
-	}
+	PlayMusicWithName(2, 120, 30);
 
 	ChapterStart();
 // ------------------------ 前半
-	if(dest <= 1)
-	{
-		CHAPTER_1();
-	}
-	if(dest <= 2)
-	{
-		CHAPTER_2();
-	}
+	CHAPTER_1();
+	CHAPTER_2();
 
 // ------------------------ 中ボス
-	if(dest <= 3)
-	{
-		CHAPTER_MBOSS(pathBoss);
-	}
+	CHAPTER_MBOSS(pathBoss);
 // ------------------------ 早回し
-	if(dest <= 4)
-	{
-		CHAPTER_3();
-	}
+	CHAPTER_3();
 
 // ------------------------ 後半
-	if(dest <= 5)
-	{
-		CHAPTER_4();
-	}
+	CHAPTER_4();
 
 // ------------------------ ボスだぞー！
-	// practice tool: wait for boss script ready when jumping directly to boss
-	if(dest >= 6){ wait(150); }
 	CallBoss();
 
 	// 待機とロード
@@ -149,26 +116,21 @@ function CHAPTER_2()
 task CHAPTER_MBOSS(pathBoss)
 {
 	// ボスがでたぞー
-	// practice tool: wait for midboss script ready when jumping directly to midboss
-	if(GetStartChapter(1) == 3){ wait(150); }
 	CallBoss();
 	flgStopSetZako = true;
 	// 中ボスが消えてからボスをロード
 	StartScriptInThreadWaitBoss(pathBoss);
-	
+
 	// ボス撃破待ち
 	CheckBossKilled();
 	WaitForMiddleBossKilled();
-	
+
 	WaitRoad(120);
 	flgStopSetZako = false;
 }
 
 function CHAPTER_3()
 {
-	let dest = GetStartChapter(1);
-	if(dest < 4)
-	{
 	WaitRoad(390);
 	S01(MaxX-32, MinX+96, 7);	// おほしさま
 	WaitRoad(180);
@@ -184,8 +146,7 @@ function CHAPTER_3()
 	WaitRoad(180);
 
 	WaitForMiddleBossKilled();	// 中ボス撃破待ち
-	}
-	
+
 	S01(MinX+32, MaxX-96, 7);	// おほしさま
 	WaitRoad(180);
 	SetEnemyL02(CenX-128, MinY-32, 0.5, 90-10, 0, 0);	// 星飾り妖精
@@ -326,3 +287,143 @@ task S01b(from_x, to_x, count)
 	}
 }
 
+
+
+task Prac_TStage
+{
+	// 保険
+	yield;
+
+	let dir = GetCurrentScriptDirectory();
+	let pathBG	= dir ~ "BackgroundWorld01.dnh";	//背景
+	let pathMBoss	= dir ~ "boss/01a_plural.dnh";	//中ボス
+	let pathBoss	= dir ~ "boss/01b_plural.dnh";	//ボス
+
+	//　中ボスロード
+	// practice tool: chapter skip
+	let dest = GetStartChapter(1);
+	if(dest <= 3)
+	{
+		StartScriptInThread(pathMBoss);
+	}
+	else
+	{
+		StartScriptInThread(pathBoss);
+	}
+
+	//  背景配置
+	SetStageBackGround(pathBG);
+
+	wait(90);
+	if(dest <= 5)
+	{
+		PlayMusicWithName(2, 120, 30);
+	}
+	else
+	{
+		PlayMusicWithName(3, 30, 30);
+	}
+
+	ChapterStart();
+// ------------------------ 前半
+	if(dest <= 1)
+	{
+		CHAPTER_1();
+	}
+	if(dest <= 2)
+	{
+		CHAPTER_2();
+	}
+
+// ------------------------ 中ボス
+	if(dest <= 3)
+	{
+		Prac_CHAPTER_MBOSS(pathBoss);
+	}
+// ------------------------ 早回し
+	if(dest <= 4)
+	{
+		Prac_CHAPTER_3();
+	}
+
+// ------------------------ 後半
+	if(dest <= 5)
+	{
+		CHAPTER_4();
+	}
+
+// ------------------------ ボスだぞー！
+	// practice tool: wait for boss script ready when jumping directly to boss
+	if(dest >= 6){ wait(150); }
+	CallBoss();
+
+	// 待機とロード
+	WaitForBossKilled();
+	wait(30);
+
+	StageEND();
+}
+
+task Prac_CHAPTER_MBOSS(pathBoss)
+{
+	// ボスがでたぞー
+	// practice tool: wait for midboss script ready when jumping directly to midboss
+	if(GetStartChapter(1) == 3){ wait(150); }
+	CallBoss();
+	flgStopSetZako = true;
+	// 中ボスが消えてからボスをロード
+	StartScriptInThreadWaitBoss(pathBoss);
+
+	// ボス撃破待ち
+	CheckBossKilled();
+	WaitForMiddleBossKilled();
+
+	WaitRoad(120);
+	flgStopSetZako = false;
+}
+
+function Prac_CHAPTER_3()
+{
+	let dest = GetStartChapter(1);
+	if(dest < 4)
+	{
+	WaitRoad(390);
+	S01(MaxX-32, MinX+96, 7);	// おほしさま
+	WaitRoad(180);
+	S01(MinX+32, MaxX-96, 7);	// おほしさま
+	WaitRoad(180);
+	S01(MaxX-32, MinX+96, 7);	// おほしさま
+	F03(MaxX+32, 160, 165, 8);	// みょーんとした感じの飾り妖精
+	WaitRoad(180);
+	S01(MinX+32, MaxX-96, 7);	// おほしさま
+	F03(MinX-32, 160, 15, 8);	// みょーんとした感じの飾り妖精
+	WaitRoad(180);
+	SetEnemyL01(MaxX+32, 200, 0.5, 180+10, 0, 0);	// 垂れ幕妖精
+	WaitRoad(180);
+
+	WaitForMiddleBossKilled();	// 中ボス撃破待ち
+	}
+
+	S01(MinX+32, MaxX-96, 7);	// おほしさま
+	WaitRoad(180);
+	SetEnemyL02(CenX-128, MinY-32, 0.5, 90-10, 0, 0);	// 星飾り妖精
+	S01(MaxX-32, MinX+48, 7);	// おほしさま
+	WaitRoad(180);
+	S01(MinX+32, MaxX-48, 7);	// おほしさま
+	WaitRoad(180);
+	SetEnemyL02(CenX+128, MinY-32, 0.5, 90+10, 0, 0);	// 星飾り妖精
+	S01(MaxX-32, MinX+48, 7);	// おほしさま
+	WaitRoad(180);
+	S01(MinX+32, MaxX-48, 7);	// おほしさま
+	WaitRoad(180);
+	SetEnemyL02(CenX, MinY-32, 0.5, 90, 0, 0);	// 星飾り妖精
+	S01(MaxX-32, MinX+48, 8);	// おほしさま
+	WaitRoad(180);
+	S01(MinX+32, MaxX-48, 8);	// おほしさま
+	WaitRoad(180);
+	SetEnemyL02(CenX+96, MinY-32, 0.5, 90+5, 0, 0);	// 星飾り妖精
+	SetEnemyL02(CenX-96, MinY-32, 0.5, 90-5, 0, 0);	// 星飾り妖精
+	WaitRoad(360);
+	ChapterFinish();
+	WaitRoad(60);
+}
